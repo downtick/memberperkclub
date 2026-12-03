@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createProducerByAdmin } from "@/lib/admin/actions";
-import { formatPhoneInput, formatZipInput } from "@/lib/phone";
+import { formatPhoneInput, formatZipInput, LEADING_ONE_NOTICE } from "@/lib/phone";
 import { STATES } from "@/lib/schemas";
 import Icon from "@/components/Icon";
 
@@ -111,13 +111,13 @@ export default function NewProducerForm() {
           onChange={(e) => {
             const { formatted, hadLeadingOne } = formatPhoneInput(e.target.value);
             set("phone", formatted);
-            setStrippedOne(hadLeadingOne);
+            if (hadLeadingOne) setStrippedOne(true); else if (!formatted) setStrippedOne(false);
           }}
           required
         />
         {strippedOne && (
-          <p className="text-xs text-[var(--ink-3)] mt-1">
-            We removed the leading 1 — it isn’t needed.
+          <p role="status" className="text-xs text-[var(--ink-3)] mt-1">
+            {LEADING_ONE_NOTICE}
           </p>
         )}
       </div>

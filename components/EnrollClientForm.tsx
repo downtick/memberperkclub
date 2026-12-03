@@ -1,6 +1,6 @@
 "use client";
 import { useState, FormEvent } from "react";
-import { formatPhoneInput } from "@/lib/phone";
+import { formatPhoneInput, LEADING_ONE_NOTICE, PHONE_PREFIX_ERROR } from "@/lib/phone";
 import { STATES } from "@/lib/schemas";
 import Icon from "./Icon";
 
@@ -9,11 +9,21 @@ export default function EnrollClientForm({ hasPaymentMethod = true }: { hasPayme
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [leadingOneNotice, setLeadingOneNotice] = useState(false);
+  const [phoneBad, setPhoneBad] = useState(false);
   const [memberNumber, setMemberNumber] = useState<string | null>(null);
 
   function set(name: string, value: string) {
     setValues((p) => ({ ...p, [name]: value }));
     if (errors[name]) setErrors((p) => { const e = { ...p }; delete e[name]; return e; });
+  }
+
+  function setPhone(raw: string) {
+    const { formatted, hadLeadingOne, invalidPrefix } = formatPhoneInput(raw);
+    // Keep the notice until the field is cleared.
+    if (hadLeadingOne) setLeadingOneNotice(true); else if (!formatted) setLeadingOneNotice(false);
+    setPhoneBad(invalidPrefix);
+    set("phone", formatted);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -100,8 +110,10 @@ export default function EnrollClientForm({ hasPaymentMethod = true }: { hasPayme
       <div className="grid gap-4 mb-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
         <div>
           <label className="form-label" htmlFor="e-phone">Phone *</label>
-          <input id="e-phone" type="tel" inputMode="tel" maxLength={12} className="form-input" placeholder="xxx-xxx-xxxx"
-            value={values.phone || ""} onChange={(e) => set("phone", formatPhoneInput(e.target.value).formatted)} style={{ borderColor: eb("phone") }} />
+          <input id="e-phone" type="tel" inputMode="tel" className="form-input" placeholder="xxx-xxx-xxxx"
+            value={values.phone || ""} onChange={(e) => setPhone(e.target.value)} style={{ borderColor: eb("phone") }} />
+          {leadingOneNotice && <p role="status" className="text-xs text-[var(--ink-3)] mt-1">{LEADING_ONE_NOTICE}</p>}
+          {phoneBad && !errors.phone && <p className="form-error"><Icon name="info" />{PHONE_PREFIX_ERROR}</p>}
           {errors.phone && <p className="form-error"><Icon name="info" />{errors.phone[0]}</p>}
         </div>
         <div>

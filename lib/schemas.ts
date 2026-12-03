@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { normalizePhone, US_PHONE_REGEX, US_PHONE_MESSAGE } from "./phone";
+
+// Normalize first (digits only, +1 dropped) so "+1 702 555 0134" passes and a
+// leading 1 in the area-code slot is rejected.
+const phoneField = z.preprocess(normalizePhone, z.string().regex(US_PHONE_REGEX, US_PHONE_MESSAGE));
 
 const optStr = (max: number) => z.string().max(max).trim().optional().or(z.literal(""));
 
@@ -8,12 +13,7 @@ export const ContactSchema = z
     firstName: z.string().min(1, "First name is required").max(50).trim(),
     lastName: z.string().min(1, "Last name is required").max(50).trim(),
     email: z.string().email("A valid email is required").max(255).trim().toLowerCase(),
-    phone: z
-      .string()
-      .min(10, "A valid phone number is required")
-      .max(20)
-      .regex(/^[\d\s\-().+]+$/, "Invalid phone number")
-      .trim(),
+    phone: phoneField,
     state: optStr(2),
     message: z.string().min(1, "Please tell us how we can help").max(2000).trim(),
     referrer: z.string().max(500).optional().or(z.literal("")),
@@ -46,23 +46,13 @@ export const ProducerSignupSchema = z.object({
     .string()
     .regex(/^\d{5}$/, "Enter a 5-digit ZIP code")
     .trim(),
-  phone: z
-    .string()
-    .min(10, "A valid phone number is required")
-    .max(20)
-    .regex(/^[\d\s\-().+]+$/, "Invalid phone number")
-    .trim(),
+  phone: phoneField,
 }).refine((d) => !d.company_website, { message: "Bot check failed.", path: ["company_website"] });
 
 export const ClientEnrollSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50).trim(),
   lastName: z.string().min(1, "Last name is required").max(50).trim(),
   email: z.string().email("A valid email is required").max(255).trim().toLowerCase(),
-  phone: z
-    .string()
-    .min(10, "A valid phone number is required")
-    .max(20)
-    .regex(/^[\d\s\-().+]+$/, "Invalid phone number")
-    .trim(),
+  phone: phoneField,
   state: z.string().min(2, "State is required").max(2),
 });

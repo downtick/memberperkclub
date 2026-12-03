@@ -1,6 +1,6 @@
 "use client";
 import { useState, FormEvent } from "react";
-import { formatPhoneInput, formatZipInput } from "@/lib/phone";
+import { formatPhoneInput, formatZipInput, LEADING_ONE_NOTICE, PHONE_PREFIX_ERROR } from "@/lib/phone";
 import { STATES } from "@/lib/schemas";
 import Icon from "./Icon";
 
@@ -12,6 +12,7 @@ export default function ProducerSignupForm() {
   const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState(false);
   const [leadingOneNotice, setLeadingOneNotice] = useState(false);
+  const [phoneBad, setPhoneBad] = useState(false);
 
   function set(name: string, value: string) {
     setValues((p) => ({ ...p, [name]: value }));
@@ -19,8 +20,10 @@ export default function ProducerSignupForm() {
   }
 
   function setPhone(raw: string) {
-    const { formatted, hadLeadingOne } = formatPhoneInput(raw);
-    setLeadingOneNotice(hadLeadingOne);
+    const { formatted, hadLeadingOne, invalidPrefix } = formatPhoneInput(raw);
+    // Keep the notice until the field is cleared.
+    if (hadLeadingOne) setLeadingOneNotice(true); else if (!formatted) setLeadingOneNotice(false);
+    setPhoneBad(invalidPrefix);
     set("phone", formatted);
   }
 
@@ -112,13 +115,14 @@ export default function ProducerSignupForm() {
         </div>
         <div>
           <label className="form-label" htmlFor="p-phone">Phone *</label>
-          <input id="p-phone" type="tel" inputMode="tel" maxLength={12} className="form-input" autoComplete="tel" placeholder="xxx-xxx-xxxx"
+          <input id="p-phone" type="tel" inputMode="tel" className="form-input" autoComplete="tel" placeholder="xxx-xxx-xxxx"
             value={values.phone || ""} onChange={(e) => setPhone(e.target.value)} style={eb("phone")} />
           {leadingOneNotice && (
-            <p className="fineprint" style={{ marginTop: 5 }}>
-              We dropped the leading 1 — just the 10-digit number is needed.
+            <p role="status" className="fineprint" style={{ marginTop: 5 }}>
+              {LEADING_ONE_NOTICE}
             </p>
           )}
+          {phoneBad && !errors.phone && <p className="fineprint" style={{ marginTop: 5, color: "#b3401d" }}>{PHONE_PREFIX_ERROR}</p>}
           {err("phone")}
         </div>
       </div>
