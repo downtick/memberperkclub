@@ -14,9 +14,13 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://memberperkclub.com
 // click still signs the producer in because the account-exists path signs in
 // too.
 export async function GET(request: NextRequest) {
-  const raw = verifySignupToken<Record<string, unknown>>(request.nextUrl.searchParams.get("t"));
+  const t = request.nextUrl.searchParams.get("t");
+  const raw = verifySignupToken<Record<string, unknown>>(t);
   const parsed = raw ? ProducerSignupSchema.safeParse(raw) : null;
   if (!parsed?.success) {
+    // Reason only, never the token or its contents.
+    console.warn("[producer-confirm] rejected:", !t ? "no token" : !raw ? `token did not decrypt (len ${t.length})` :
+      `schema: ${Object.keys(parsed?.error?.flatten().fieldErrors ?? {}).join(",")}`);
     return NextResponse.redirect(`${SITE_URL}/producer-signup?expired=1`);
   }
 
@@ -40,7 +44,7 @@ export async function GET(request: NextRequest) {
       // only if the profile now exists.
       const { data: again } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
       if (!again) {
-        console.error("Producer auth user create error:", createErr);
+        console.error("[producer-confirm] create failed:", createErr?.message ?? "no user returned");
         return NextResponse.redirect(`${SITE_URL}/producer-signup?failed=1`);
       }
     } else {
